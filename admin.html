@@ -304,6 +304,42 @@
         .toast-action:hover { background: rgba(255,255,255,0.12); }
         .admin-side-toast.has-action { pointer-events: auto; }
         .toggle-btn { background: #e2e8f0; color: #475569; }
+        .btn-pipeline {
+            background: #7c3aed; color: white; display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 16px; border-radius: 8px; border: none;
+        }
+        .btn-pipeline:hover { background: #6d28d9; }
+        .btn-pipeline.is-running { background: #f59e0b; color: #1f2937; }
+        .btn-pipeline:focus-visible, .pipeline-panel button:focus-visible,
+        .pipeline-log:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+        .pipeline-panel {
+            margin: 16px 0; padding: 16px 18px; border: 1px solid #e5e7eb; border-radius: 12px;
+            background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .pipeline-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .pipeline-head h2 { margin: 0; font-size: 1.1rem; }
+        .pipeline-close { background: transparent; border: none; font-size: 1.1rem; cursor: pointer; color: #6b7280; padding: 4px 8px; }
+        .pipeline-help { margin: 8px 0 12px; color: #4b5563; font-size: 0.9rem; }
+        .pipeline-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .pipeline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; margin-right: auto; }
+        .pipeline-start { background: #7c3aed; color: white; border: none; padding: 10px 16px; }
+        .pipeline-start:hover { background: #6d28d9; }
+        .pipeline-start:disabled { opacity: 0.6; cursor: wait; }
+        .pipeline-stop { background: #dc2626; color: white; border: none; padding: 10px 16px; }
+        .pipeline-status { margin-top: 14px; }
+        .pipeline-status-line { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 0.95rem; }
+        .pipeline-bar { height: 10px; background: #ede9fe; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+        #pipeline-bar-fill { height: 100%; width: 0; background: #7c3aed; transition: width 0.4s ease; }
+        .pipeline-bar.is-indeterminate #pipeline-bar-fill { width: 30%; animation: pipelineSlide 1.4s ease-in-out infinite; }
+        @keyframes pipelineSlide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+        @media (prefers-reduced-motion: reduce) { .pipeline-bar.is-indeterminate #pipeline-bar-fill { animation: none; width: 100%; opacity: 0.4; } }
+        .pipeline-mensaje { margin: 6px 0 0; font-size: 0.85rem; color: #4b5563; min-height: 1.2em; }
+        .pipeline-log-wrap { margin-top: 10px; }
+        .pipeline-log-wrap summary { cursor: pointer; font-size: 0.85rem; color: #4b5563; }
+        .pipeline-log {
+            margin: 8px 0 0; max-height: 260px; overflow: auto; background: #111827; color: #e5e7eb;
+            border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.45; white-space: pre-wrap;
+        }
         .toggle-btn.is-sold { background: var(--danger-color); color: white; }
     </style>
 </head>
@@ -316,6 +352,10 @@
             </div>
             <div class="admin-header-actions">
                 <button type="button" class="theme-toggle" data-theme-toggle>Estilo clásico</button>
+                <button type="button" id="btn-pipeline" class="action-btn btn-pipeline" aria-controls="pipeline-panel" aria-expanded="false" title="Busca productos nuevos en Amazon Vine, descarga fotos y asigna precio">
+                    <span aria-hidden="true">🍇</span>
+                    <span id="btn-pipeline-text">Buscar productos nuevos</span>
+                </button>
                 <button type="button" id="btn-actualizar-sitio" class="action-btn btn-sync-git" title="Sube tus cambios a la tienda pública (GitHub)">
                     <span id="btn-sync-icon" aria-hidden="true">🚀</span>
                     <span id="btn-sync-text">Publicar cambios</span>
@@ -327,6 +367,28 @@
     </header>
 
     <main class="container">
+        <section id="pipeline-panel" class="pipeline-panel" aria-labelledby="pipeline-title" hidden>
+            <div class="pipeline-head">
+                <h2 id="pipeline-title">Productos nuevos de Amazon Vine</h2>
+                <button type="button" id="pipeline-close" class="pipeline-close" aria-label="Cerrar panel">✕</button>
+            </div>
+            <p class="pipeline-help">Abre Chrome con la sesión de <strong>Luz Yadira</strong>, busca productos nuevos (se detiene tras 3 páginas sin nuevos), descarga fotos y asigna precio 20–30&nbsp;% debajo de Amazon. No cierres la ventana de Chrome mientras corre; si aparece un captcha, resuélvelo ahí.</p>
+            <div class="pipeline-controls">
+                <label class="pipeline-check"><input type="checkbox" id="pipeline-publicar"> Publicar en la tienda al terminar</label>
+                <button type="button" id="pipeline-start" class="action-btn pipeline-start">▶ Iniciar búsqueda</button>
+                <button type="button" id="pipeline-stop" class="action-btn pipeline-stop" hidden>■ Detener</button>
+            </div>
+            <div class="pipeline-status" aria-live="polite">
+                <div class="pipeline-status-line"><span id="pipeline-fase">Sin ejecutar</span><span id="pipeline-cuenta"></span></div>
+                <div class="pipeline-bar" role="progressbar" aria-labelledby="pipeline-fase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pipeline-bar-fill"></div></div>
+                <p id="pipeline-mensaje" class="pipeline-mensaje"></p>
+            </div>
+            <details class="pipeline-log-wrap" open>
+                <summary>Registro</summary>
+                <pre id="pipeline-log" class="pipeline-log" tabindex="0" aria-label="Registro del proceso"></pre>
+            </details>
+        </section>
+
         <div class="admin-summary" role="group" aria-label="Resumen del inventario">
             <button type="button" class="summary-btn is-warning" data-filter="no-price" aria-pressed="true"><span class="summary-num" id="count-no-price">–</span><span class="summary-label">Sin precio</span></button>
             <button type="button" class="summary-btn" data-filter="available" aria-pressed="false"><span class="summary-num" id="count-available">–</span><span class="summary-label">Disponibles</span></button>
@@ -370,6 +432,6 @@
     <div id="admin-toast-container" class="admin-side-toast-container" role="region" aria-label="Avisos" aria-live="polite"></div>
 
     <script src="js/theme.js?v=2"></script>
-    <script src="js/admin.js?v=30"></script>
+    <script src="js/admin.js?v=31"></script>
 </body>
 </html>

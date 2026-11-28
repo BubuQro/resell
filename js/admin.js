@@ -22,6 +22,147 @@ document.addEventListener('DOMContentLoaded', () => {
     let stateData = {};
     const statusTimers = {};
 
+    // ── Pipeline Vine: buscar productos nuevos desde aquí ──────────────
+    const pipe = {
+        btn: document.getElementById('btn-pipeline'),
+        btnText: document.getElementById('btn-pipeline-text'),
+        panel: document.getElementById('pipeline-panel'),
+        close: document.getElementById('pipeline-close'),
+        start: document.getElementById('pipeline-start'),
+        stop: document.getElementById('pipeline-stop'),
+        publicar: document.getElementById('pipeline-publicar'),
+        fase: document.getElementById('pipeline-fase'),
+        cuenta: document.getElementById('pipeline-cuenta'),
+        bar: document.querySelector('#pipeline-panel .pipeline-bar'),
+        fill: document.getElementById('pipeline-bar-fill'),
+        mensaje: document.getElementById('pipeline-mensaje'),
+        log: document.getElementById('pipeline-log'),
+    };
+    const FASES = {
+        inicio: 'Abriendo Chrome', sesion: 'Verificando sesión de Amazon', escaneo: 'Buscando productos nuevos',
+        detalle: 'Descargando fotos y precios', precios: 'Reintentando precios', final: 'Terminando',
+    };
+    let pipeTimer = null;
+    let pipeEstabaCorriendo = false;
+
+    const abrirPanel = (abrir) => {
+        if (!pipe.panel) return;
+        pipe.panel.hidden = !abrir;
+        pipe.btn?.setAttribute('aria-expanded', String(abrir));
+        if (abrir) pipe.log.scrollTop = pipe.log.scrollHeight;
+    };
+
+    const pintarPipeline = (data) => {
+        const p = data.progreso || {};
+        const corriendo = !!data.corriendo;
+        pipe.start.disabled = corriendo;
+        pipe.stop.hidden = !corriendo;
+        pipe.publicar.disabled = corriendo;
+        pipe.btn.classList.toggle('is-running', corriendo);
+        pipe.btnText.textContent = corriendo ? 'Buscando productos…' : 'Buscar productos nuevos';
+
+        let fase = 'Sin ejecutar';
+        if (corriendo) fase = FASES[p.fase] || 'En curso';
+        else if (p.estado === 'terminado') fase = '✅ Terminado';
+        else if (p.estado === 'detenido') fase = '■ Detenido';
+        else if (p.estado === 'error') fase = '⚠️ Error';
+        pipe.fase.textContent = fase;
+
+        const total = Number(p.total) || 0;
+        const actual = Number(p.actual) || 0;
+        const pct = total ? Math.round((actual / total) * 100) : (corriendo ? 0 : (p.estado ? 100 : 0));
+        const indeterminado = corriendo && !total;
+        pipe.bar.classList.toggle('is-indeterminate', indeterminado);
+        pipe.fill.style.width = indeterminado ? '' : `${pct}%`;
+        pipe.bar.setAttribute('aria-valuenow', String(pct));
+        if (corriendo && total) pipe.cuenta.textContent = `${actual} de ${total} · ${pct}%`;
+        else if (corriendo && p.fase === 'escaneo') pipe.cuenta.textContent = `${p.nuevos || 0} nuevos encontrados`;
+        else pipe.cuenta.textContent = '';
+        pipe.mensaje.textContent = p.mensaje || '';
+
+        const lineas = (data.lineas || []).join('\n');
+        if (pipe.log.textContent !== lineas) {
+            const alFinal = pipe.log.scrollHeight - pipe.log.scrollTop - pipe.log.clientHeight < 30;
+            pipe.log.textContent = lineas;
+            if (alFinal) pipe.log.scrollTop = pipe.log.scrollHeight;
+        }
+
+        if (pipeEstabaCorriendo && !corriendo) {
+            const tipo = p.estado === 'error' ? 'error' : 'success';
+            showSideToast(p.estado === 'error' ? (p.mensaje || 'La búsqueda falló.') : `Búsqueda terminada: ${p.resumen || ''}`, tipo);
+            loadData();  // muestra los productos recién importados
+        }
+        pipeEstabaCorriendo = corriendo;
+    };
+
+    const consultarPipeline = async () => {
+        try {
+            const res = await fetch('/api/pipeline/status', { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            pintarPipeline(data);
+            clearTimeout(pipeTimer);
+            if (data.corriendo) {
+                abrirPanel(true);
+                pipeTimer = setTimeout(consultarPipeline, 2000);
+            }
+            return data;
+        } catch (err) {
+            console.error(err);
+            return null;
+        }
+    };
+
+    if (pipe.btn && pipe.panel) {
+        pipe.btn.addEventListener('click', () => {
+            const abrir = pipe.panel.hidden;
+            abrirPanel(abrir);
+            if (abrir) consultarPipeline();
+        });
+        pipe.close.addEventListener('click', () => abrirPanel(false));
+
+        pipe.start.addEventListener('click', async () => {
+            pipe.start.disabled = true;
+            try {
+                const res = await fetch('/api/pipeline/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ publicar: pipe.publicar.checked }),
+                });
+                const result = await res.json().catch(() => ({}));
+                if (!res.ok || result.status !== 'success') {
+                    showSideToast(result.message || 'No se pudo iniciar la búsqueda.', 'error');
+                } else {
+                    showSideToast('Búsqueda iniciada: se abrirá una ventana de Chrome.', 'info');
+                    pipeEstabaCorriendo = true;
+                }
+            } catch (err) {
+                console.error(err);
+                showSideToast('No hay conexión con el servidor. Inicia server.py e inténtalo de nuevo.', 'error');
+            }
+            setTimeout(consultarPipeline, 800);
+        });
+
+        pipe.stop.addEventListener('click', async () => {
+            if (!window.confirm('¿Detener la búsqueda? Lo que ya se importó queda guardado.')) return;
+            try {
+                const res = await fetch('/api/pipeline/stop', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}',
+                });
+                const result = await res.json().catch(() => ({}));
+                showSideToast(result.message || 'Deteniendo…', res.ok ? 'info' : 'error');
+            } catch (err) {
+                console.error(err);
+            }
+            setTimeout(consultarPipeline, 800);
+        });
+
+        // Si ya hay una búsqueda en curso (p. ej. se recargó la página), mostrarla
+        consultarPipeline();
+    }
+
     if (adminStatusFilter) adminStatusFilter.addEventListener('change', () => renderAdminTable());
     if (adminSearchInput) adminSearchInput.addEventListener('input', () => renderAdminTable());
 

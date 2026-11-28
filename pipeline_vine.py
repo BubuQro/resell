@@ -23,7 +23,9 @@ Uso:
   python3 pipeline_vine.py --solo-precios  # solo reintenta precios faltantes
   python3 pipeline_vine.py --qr --publicar # además folios/QR y GitHub Pages
 
-Usa la sesión del perfil de Chrome "Luz Yadira" (se copia en cada corrida).
+Usa la sesión de Amazon del perfil de Chrome "Luz Yadira" (cookies inyectadas).
+Por defecto deja de paginar tras 3 páginas seguidas sin nuevos (--corte-temprano 0 = todo).
+El avance se muestra en consola y en logs/pipeline_progreso.json (lo lee admin.html).
 """
 
 import argparse
@@ -32,6 +34,7 @@ import logging
 import os
 import subprocess
 import sys
+import time
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE_DIR)
@@ -40,18 +43,68 @@ from lib import catalogo  # noqa: E402
 from lib.precios import calcular_precio_venta, cargar_config, parse_precio  # noqa: E402
 
 LOG_DIR = os.path.join(BASE_DIR, "logs")
+PROGRESO_FILE = os.path.join(LOG_DIR, "pipeline_progreso.json")
 log = logging.getLogger("pipeline")
+
+
+class _Formato(logging.Formatter):
+    """Los saltos de línea iniciales van antes de la hora (separan secciones)."""
+
+    def format(self, record):
+        texto = super().format(record)
+        cuerpo = record.getMessage()
+        saltos = len(cuerpo) - len(cuerpo.lstrip("\n"))
+        if saltos:
+            texto = "\n" * saltos + texto.replace(cuerpo, cuerpo[saltos:], 1)
+        return texto
 
 
 def configurar_log():
     os.makedirs(LOG_DIR, exist_ok=True)
     archivo = os.path.join(LOG_DIR, f"pipeline_{dt.date.today():%Y%m%d}.log")
-    fmt = logging.Formatter("%(asctime)s %(message)s", "%H:%M:%S")
+    fmt = _Formato("%(asctime)s %(message)s", "%H:%M:%S")
     for h in (logging.StreamHandler(sys.stdout), logging.FileHandler(archivo, encoding="utf-8")):
         h.setFormatter(fmt)
         log.addHandler(h)
     log.setLevel(logging.INFO)
     return archivo
+
+
+_progreso = {}
+
+
+def progreso(**campos):
+    """Estado de la corrida para admin.html (logs/pipeline_progreso.json).
+
+    Solo escribe quien tiene el candado: una segunda ejecución rechazada no
+    pisa el avance de la que está corriendo.
+    """
+    _progreso.update(campos)
+    if not _progreso.get("_activo"):
+        return
+    _progreso.update(campos, pid=os.getpid(),
+                     actualizado=dt.datetime.now().isoformat(timespec="seconds"))
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        catalogo.guardar_atomico(PROGRESO_FILE, {k: v for k, v in _progreso.items() if k != "_activo"})
+    except Exception:
+        pass
+
+
+def _duracion(seg):
+    seg = int(seg)
+    return f"{seg // 60} min {seg % 60:02d} s" if seg >= 60 else f"{seg} s"
+
+
+def barra_avance(hechos, total, t0, ancho=20):
+    """'█████░░░░░  25% · ~3 min 10 s restantes' (estimación con lo ya procesado)."""
+    pct = hechos / total if total else 1
+    llenos = int(ancho * pct)
+    texto = f"{'█' * llenos}{'░' * (ancho - llenos)} {pct:4.0%}"
+    if hechos and hechos < total:
+        restante = (time.monotonic() - t0) / hechos * (total - hechos)
+        texto += f" · ~{_duracion(restante)} restantes"
+    return texto
 
 
 def notificar(mensaje, titulo="BubuStore"):
@@ -91,19 +144,30 @@ def importar_nuevos(scraper, args, config, corrida):
         restantes = args.max - len(candidatos) if args.max else None
         if restantes is not None and restantes <= 0:
             break
-        encontrados = scraper.escanear_listado(tipo, excluidos | {c["id"] for c in candidatos},
-                                               max_productos=restantes,
-                                               corte_temprano=args.corte_temprano)
+        etiqueta = "Completadas" if tipo == "completed" else "Pendientes"
+        base = len(candidatos)
+        log.info(f"\n🔎 Escaneando {etiqueta} (corte tras {args.corte_temprano or '∞'} páginas sin nuevos)...")
+        progreso(fase="escaneo", mensaje=f"Escaneando {etiqueta}", actual=0, total=0, nuevos=base)
+        encontrados = scraper.escanear_listado(
+            tipo, excluidos | {c["id"] for c in candidatos},
+            max_productos=restantes, corte_temprano=args.corte_temprano,
+            al_paginar=lambda pag, n: progreso(mensaje=f"Escaneando {etiqueta} · página {pag}",
+                                               nuevos=base + n))
         candidatos.extend(encontrados)
 
     log.info(f"✨ Productos nuevos detectados: {len(candidatos)}")
+    progreso(fase="detalle", mensaje="Descargando fotos y precios", actual=0,
+             total=len(candidatos), nuevos=len(candidatos))
     if args.dry_run:
         for c in candidatos:
             log.info(f"   • {c['id']}  {c.get('title', '')[:70]}")
         return
 
+    t0 = time.monotonic()
     for i, cand in enumerate(candidatos, 1):
-        log.info(f"🔍 [{i}/{len(candidatos)}] {cand['id']} {cand.get('title', '')[:55]}")
+        log.info(f"🔍 [{i}/{len(candidatos)}] {barra_avance(i - 1, len(candidatos), t0)}")
+        log.info(f"   {cand['id']} {cand.get('title', '')[:70]}")
+        progreso(actual=i - 1, mensaje=f"Producto {i} de {len(candidatos)}: {cand.get('title', '')[:60]}")
         try:
             prod = scraper.extraer_detalle(cand)
         except Exception as e:
@@ -134,6 +198,11 @@ def importar_nuevos(scraper, args, config, corrida):
             log.info(f"   🖼️  {n_imgs} fotos · ⚪ sin precio (se reintentará)")
             corrida["sin_precio"].append(prod["id"])
 
+    if candidatos:
+        log.info(f"\n✅ {barra_avance(len(candidatos), len(candidatos), t0)} · "
+                 f"{len(corrida['importados'])} importados en {_duracion(time.monotonic() - t0)}")
+        progreso(actual=len(candidatos))
+
 
 def reintentar_precios(scraper, args, config, corrida):
     """Consulta precio a los ASINs sin amazon_precio (de esta y de corridas anteriores)."""
@@ -149,8 +218,10 @@ def reintentar_precios(scraper, args, config, corrida):
         return
 
     log.info(f"\n💰 Reintentando precio de {len(pendientes)} productos...")
+    progreso(fase="precios", mensaje="Reintentando precios faltantes", actual=0, total=len(pendientes))
     siguen_sin_precio = []
     for i, pid in enumerate(pendientes, 1):
+        progreso(actual=i - 1)
         try:
             amz = scraper.consultar_precio(productos[pid].get("url") or f"https://{args.dominio}/dp/{pid}")
         except Exception as e:
@@ -167,6 +238,7 @@ def reintentar_precios(scraper, args, config, corrida):
 
 
 def pasos_finales(args, corrida):
+    progreso(fase="final", mensaje="Actualizando índice de fotos", actual=0, total=0)
     try:
         import generar_indice_imagenes
         generar_indice_imagenes.main()
@@ -184,6 +256,7 @@ def pasos_finales(args, corrida):
 
     if args.publicar:
         log.info("☁️  Publicando en GitHub Pages...")
+        progreso(mensaje="Publicando en la tienda (GitHub Pages)")
         r = subprocess.run([os.path.join(BASE_DIR, "actualizar_sitio.sh")], cwd=BASE_DIR)
         corrida["publicado"] = r.returncode == 0
 
@@ -193,8 +266,8 @@ def main():
     ap.add_argument("--tipo", choices=["both", "completed", "pending_review"], default="both")
     ap.add_argument("--max", type=int, default=0, help="máximo de productos nuevos (0 = todos)")
     ap.add_argument("--max-imagenes", type=int, default=5)
-    ap.add_argument("--corte-temprano", type=int, default=0,
-                    help="dejar de paginar tras N páginas seguidas sin nuevos (0 = recorrer todo)")
+    ap.add_argument("--corte-temprano", type=int, default=3,
+                    help="dejar de paginar tras N páginas seguidas sin nuevos (por defecto 3; 0 = recorrer todo)")
     ap.add_argument("--dry-run", action="store_true", help="solo listar nuevos, sin escribir nada")
     ap.add_argument("--solo-precios", action="store_true", help="solo reintentar precios faltantes")
     ap.add_argument("--forzar", action="store_true", help="recalcular precio de venta aunque ya exista")
@@ -221,12 +294,18 @@ def main():
 
     try:
         with catalogo.bloqueo_pipeline():
+            _progreso["_activo"] = True
+            progreso(estado="corriendo", fase="inicio", mensaje="Abriendo Chrome", actual=0, total=0,
+                     nuevos=0, inicio=inicio.isoformat(timespec="seconds"), resumen="",
+                     publicar=args.publicar, dry_run=args.dry_run)
             from lib.vine import PERFIL_CHROME, VineScraper, abrir_navegador
             perfil = args.perfil or PERFIL_CHROME
             log.info(f"👤 Perfil de Chrome: {perfil}")
-            with abrir_navegador(headless=args.headless, perfil=perfil) as page:
+            log.info("🌐 Abriendo Chrome con la sesión de Amazon...")
+            with abrir_navegador(headless=args.headless, perfil=perfil, log=log.info) as page:
                 scraper = VineScraper(page, dominio=args.dominio, log=log.info, avisar=notificar)
                 if not args.solo_precios:
+                    progreso(fase="sesion", mensaje="Verificando sesión de Amazon Vine")
                     scraper.asegurar_sesion()
                     importar_nuevos(scraper, args, config, corrida)
                 if not args.dry_run:
@@ -244,7 +323,10 @@ def main():
         if args.dry_run:
             return 1
     finally:
-        if not args.dry_run:
+        if args.dry_run:
+            progreso(estado="error" if corrida.get("error") else "terminado", fase="fin",
+                     mensaje=corrida.get("error") or "Simulación terminada (no se guardó nada)")
+        else:
             corrida["fin"] = dt.datetime.now().isoformat(timespec="seconds")
             corrida["nuevos"] = len(corrida["importados"])
             if not corrida["importados"]:
@@ -261,6 +343,10 @@ def main():
     if corrida["sin_precio"] or corrida["revisar"]:
         log.info("👉 Revisa en admin.html los productos sin precio o marcados para revisar.")
     log.info("=" * 60)
+    estado_final = ("error" if corrida.get("error") else
+                    "detenido" if corrida.get("interrumpido") else "terminado")
+    progreso(estado=estado_final, fase="fin", resumen=resumen,
+             mensaje=corrida.get("error") or resumen, nuevos=nuevos)
     notificar(resumen, "BubuStore · Vine actualizado")
     return 1 if corrida.get("error") else 0
 

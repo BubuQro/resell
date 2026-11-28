@@ -1,4 +1,9 @@
+import fcntl
 import http.server
+import signal
+import subprocess
+import sys
+import threading
 import ipaddress
 import re
 import socket
@@ -24,12 +29,77 @@ BLOCKED_FILES = {
 }
 BLOCKED_EXTENSIONS = ('.py', '.pyc', '.sh', '.command', '.log', '.pid', '.spec', '.bak', '.zip')
 
-# Endpoints que manejan el token de Facebook: solo desde esta misma Mac
+# Pipeline Vine (pipeline_vine.py) lanzado desde admin.html
+PIPELINE_SCRIPT = os.path.join(BASE_DIR, "pipeline_vine.py")
+PIPELINE_LOCK = os.path.join(BASE_DIR, ".pipeline.lock")
+PIPELINE_PROGRESO = os.path.join(BASE_DIR, "logs", "pipeline_progreso.json")
+PIPELINE_UI_LOG = os.path.join(BASE_DIR, "logs", "pipeline_ui.log")
+PIPELINE_PYTHON = "/Users/4x/miniforge3/bin/python3"  # el mismo que usa Actualizar_Productos.command
+_pipeline = {"proc": None}
+_pipeline_mutex = threading.Lock()
+
+# Endpoints que manejan el token de Facebook o controlan Chrome/la sesión de
+# Amazon: solo desde esta misma Mac
 LOCAL_ONLY_PATHS = {
     '/api/facebook/config',
     '/api/facebook/test_token',
     '/api/facebook/publish',
+    '/api/pipeline/run',
+    '/api/pipeline/stop',
+    '/api/pipeline/status',
 }
+
+
+def pipeline_pid_activo():
+    """PID del pipeline en curso (lanzado desde aquí o desde la terminal), o None."""
+    proc = _pipeline["proc"]
+    if proc is not None and proc.poll() is None:
+        return proc.pid
+    if not os.path.exists(PIPELINE_LOCK):
+        return None
+    try:
+        with open(PIPELINE_LOCK, 'r+') as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                contenido = f.read().strip()
+                return int(contenido) if contenido.isdigit() else -1
+            fcntl.flock(f, fcntl.LOCK_UN)
+    except OSError:
+        pass
+    return None
+
+
+def tail(path, n=60):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            return f.read().splitlines()[-n:]
+    except OSError:
+        return []
+
+
+def pipeline_estado():
+    pid = pipeline_pid_activo()
+    progreso = {}
+    try:
+        with open(PIPELINE_PROGRESO, 'r', encoding='utf-8') as f:
+            progreso = json.load(f)
+    except (OSError, ValueError):
+        pass
+    proc = _pipeline["proc"]
+    if pid is None and progreso.get("estado") == "corriendo":
+        # El proceso terminó sin escribir su estado final (p. ej. se cerró la terminal)
+        progreso["estado"] = "detenido"
+        if proc is not None and proc.returncode not in (None, 0):
+            progreso["estado"] = "error"
+            progreso["mensaje"] = f"El proceso terminó con código {proc.returncode}. Revisa el registro."
+    if proc is not None and (proc.poll() is None or pid is None):
+        lineas = tail(PIPELINE_UI_LOG)
+    else:
+        import datetime
+        lineas = tail(os.path.join(BASE_DIR, "logs", f"pipeline_{datetime.date.today():%Y%m%d}.log"))
+    return {"corriendo": pid is not None, "pid": pid, "progreso": progreso, "lineas": lineas,
+            "desde_admin": proc is not None}
 
 
 def is_loopback(addr):
@@ -125,6 +195,12 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed_path = urllib.parse.urlparse(self.path)
+        if parsed_path.path == '/api/pipeline/status':
+            if not self._client_is_local():
+                self._send_json(403, {"status": "error", "message": "Solo disponible desde la Mac que ejecuta el servidor."})
+                return
+            self._send_json(200, {"status": "success", **pipeline_estado()})
+            return
         if parsed_path.path == '/api/facebook/config':
             if not self._client_is_local():
                 self._send_json(403, {"status": "error", "message": "La configuración de Facebook solo está disponible desde la Mac que ejecuta el servidor."})
@@ -418,9 +494,48 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "error", "message": str(e), "target_id": target_id}).encode('utf-8'))
 
+        elif parsed_path.path == '/api/pipeline/run':
+            with _pipeline_mutex:
+                if pipeline_pid_activo() is not None:
+                    self._send_json(409, {"status": "error", "message": "Ya hay una búsqueda de productos en curso."})
+                    return
+                cmd = [PIPELINE_PYTHON if os.path.exists(PIPELINE_PYTHON) else sys.executable,
+                       "-u", PIPELINE_SCRIPT]
+                if body.get('publicar') is True:
+                    cmd.append("--publicar")
+                if body.get('dry_run') is True:
+                    cmd.append("--dry-run")
+                try:
+                    os.makedirs(os.path.dirname(PIPELINE_UI_LOG), exist_ok=True)
+                    try:
+                        os.remove(PIPELINE_PROGRESO)  # que la UI no muestre la corrida anterior
+                    except OSError:
+                        pass
+                    salida = open(PIPELINE_UI_LOG, 'w', encoding='utf-8')
+                    env = dict(os.environ, PYTHONUNBUFFERED="1")
+                    _pipeline["proc"] = subprocess.Popen(
+                        cmd, cwd=BASE_DIR, stdout=salida, stderr=subprocess.STDOUT,
+                        stdin=subprocess.DEVNULL, env=env, start_new_session=True)
+                    salida.close()
+                except Exception as e:
+                    self._send_json(500, {"status": "error", "message": f"No se pudo iniciar el proceso: {e}"})
+                    return
+            self._send_json(200, {"status": "success", "pid": _pipeline["proc"].pid})
+
+        elif parsed_path.path == '/api/pipeline/stop':
+            pid = pipeline_pid_activo()
+            if not pid or pid < 0:
+                self._send_json(409, {"status": "error", "message": "No hay ninguna búsqueda en curso."})
+                return
+            try:
+                # Igual que Ctrl+C: el pipeline guarda lo importado y cierra Chrome
+                os.kill(pid, signal.SIGINT)
+                self._send_json(200, {"status": "success", "message": "Deteniendo… lo importado ya quedó guardado."})
+            except OSError as e:
+                self._send_json(500, {"status": "error", "message": f"No se pudo detener: {e}"})
+
         elif parsed_path.path == '/api/actualizar_sitio' or parsed_path.path == '/api/git/sync':
             try:
-                import subprocess
                 script_path = os.path.join(BASE_DIR, 'actualizar_sitio.sh')
                 proc = subprocess.run(
                     ['bash', script_path],

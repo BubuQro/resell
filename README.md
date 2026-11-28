@@ -178,11 +178,13 @@ Sustituye los pasos manuales *extensión → Escanear → Imágenes → `importa
 python3 pipeline_vine.py                  # corrida completa (pendientes + completadas)
 python3 pipeline_vine.py --dry-run        # solo muestra los ASINs nuevos, no escribe nada
 python3 pipeline_vine.py --max 10         # máximo 10 productos nuevos
-python3 pipeline_vine.py --corte-temprano 3   # deja de paginar tras 3 páginas sin nuevos
+python3 pipeline_vine.py --corte-temprano 0   # recorre todas las páginas (por defecto se detiene tras 3 sin nuevos)
 python3 pipeline_vine.py --solo-precios   # solo reintenta los productos sin precio
 python3 pipeline_vine.py --qr --publicar  # además folios + PDF QR y sube a GitHub Pages
 ```
-O doble clic en **`Actualizar_Productos.command`**.
+O doble clic en **`Actualizar_Productos.command`**, o desde **`admin.html` → 🍇 Buscar productos nuevos** (con el servidor iniciado; solo funciona desde esta Mac). El panel muestra la fase, una barra de avance con el registro en vivo, permite detener la búsqueda y, opcionalmente, publicar al terminar.
+
+En consola se ve cada página escaneada (nuevos y acumulado) y, por producto, una barra `█████░░░░░  50% · ~3 min restantes`. El estado también queda en `logs/pipeline_progreso.json`.
 
 **Qué hace:**
 1. Excluye automáticamente los ASINs que ya están en `data/productos.json` (y los de `amazon-vine-scraper/content/excluir.json`).

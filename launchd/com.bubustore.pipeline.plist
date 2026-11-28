@@ -17,8 +17,6 @@
   <array>
     <string>/Users/4x/miniforge3/bin/python3</string>
     <string>/Users/4x/Documents/Programacion/amazon-resell/pipeline_vine.py</string>
-    <string>--corte-temprano</string>
-    <string>3</string>
   </array>
   <key>WorkingDirectory</key>
   <string>/Users/4x/Documents/Programacion/amazon-resell</string>

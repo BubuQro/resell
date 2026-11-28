@@ -255,11 +255,13 @@ def cookies_de_perfil(nombre, dominio="amazon", chrome_dir=CHROME_DIR):
 
 
 @contextlib.contextmanager
-def abrir_navegador(headless=False, perfil=PERFIL_CHROME):
+def abrir_navegador(headless=False, perfil=PERFIL_CHROME, log=None):
     from playwright.sync_api import sync_playwright
 
     os.makedirs(PERFIL_DIR, exist_ok=True)
     cookies = cookies_de_perfil(perfil) if perfil else []
+    if log:
+        log(f"🔑 {len(cookies)} cookies de Amazon cargadas del perfil \"{perfil}\"")
     with sync_playwright() as pw:
         opciones = dict(
             user_data_dir=PERFIL_DIR,
@@ -345,7 +347,7 @@ class VineScraper:
             return False
 
     # ── Fase 1: listado paginado ──────────────────────────────
-    def escanear_listado(self, tipo, excluidos, max_productos=None, corte_temprano=0):
+    def escanear_listado(self, tipo, excluidos, max_productos=None, corte_temprano=0, al_paginar=None):
         etiqueta = "Completadas" if tipo == "completed" else "Pendientes"
         aceptados, vistos, visitadas = [], set(), set()
         url, pagina, sin_nuevos, total_excl = self.url_vine(tipo), 1, 0, 0
@@ -374,7 +376,11 @@ class VineScraper:
                                   "_urlPagina": r.get("pageUrl") or url, "_tipo": tipo})
                 nuevos_pag += 1
 
-            self.log(f"📄 [{etiqueta}] Pág {pagina}: {len(r.get('products', []))} productos, {nuevos_pag} nuevos")
+            self.log(f"📄 [{etiqueta}] Pág {pagina}: {len(r.get('products', []))} productos, "
+                     f"{nuevos_pag} nuevos · acumulado {len(aceptados)}"
+                     + (f" · {sin_nuevos + 1}/{corte_temprano} sin nuevos" if corte_temprano and not nuevos_pag else ""))
+            if al_paginar:
+                al_paginar(pagina, len(aceptados))
             if max_productos and len(aceptados) >= max_productos:
                 return aceptados[:max_productos]
 
