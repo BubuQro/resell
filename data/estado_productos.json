@@ -627,8 +627,9 @@
   },
   "B0H7FG83MC": {
     "amazon_precio": "$549.00",
-    "vendido": true,
-    "precio": 439
+    "vendido": false,
+    "precio": 400,
+    "folio": ""
   },
   "B0G1M2DWPP": {
     "amazon_precio": "$289.00",
@@ -1588,7 +1589,8 @@
   "B0GS6HK73L": {
     "precio": 700,
     "folio": "87",
-    "qr_generado": true
+    "qr_generado": true,
+    "vendido": true
   },
   "B0GFDKMW3Z": {
     "precio": 500,
