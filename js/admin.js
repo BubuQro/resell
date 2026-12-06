@@ -7,16 +7,18 @@ const escapeHtml = (value) => String(value ?? '')
     .replace(/'/g, '&#39;');
 
 const ADMIN_PLACEHOLDER_IMG = 'data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#F3F4F4"/>' +
-    '<text x="30" y="34" font-family="sans-serif" font-size="9" fill="#8A8F8F" text-anchor="middle">Sin foto</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="69" height="69"><rect width="69" height="69" fill="#F3F4F4"/>' +
+    '<text x="34.5" y="38" font-family="sans-serif" font-size="10" fill="#8A8F8F" text-anchor="middle">Sin foto</text></svg>'
 );
 window.ADMIN_PLACEHOLDER_IMG = ADMIN_PLACEHOLDER_IMG;
 
 document.addEventListener('DOMContentLoaded', () => {
     const tableBody = document.getElementById('admin-table-body');
     const adminStatusFilter = document.getElementById('admin-status-filter');
+    const adminSortSelect = document.getElementById('admin-sort-select');
     const adminSearchInput = document.getElementById('admin-search-input');
     const toastContainer = document.getElementById('admin-toast-container');
+    const sortButtons = [...document.querySelectorAll('.th-sort-btn[data-sort-col]')];
     
     let productsList = [];
     let stateData = {};
@@ -170,7 +172,42 @@ document.addEventListener('DOMContentLoaded', () => {
         consultarPipeline();
     }
 
+    const syncSortHeaders = () => {
+        const sortVal = adminSortSelect ? adminSortSelect.value : 'default';
+        const [activeCol, activeDir] = sortVal.includes('-') ? sortVal.split('-') : ['', ''];
+        sortButtons.forEach((btn) => {
+            const th = btn.closest('th');
+            const icon = btn.querySelector('.th-sort-icon');
+            const isMatch = btn.dataset.sortCol === activeCol;
+            if (th) {
+                th.setAttribute('aria-sort', isMatch ? (activeDir === 'asc' ? 'ascending' : 'descending') : 'none');
+            }
+            if (icon) {
+                icon.textContent = isMatch ? (activeDir === 'asc' ? '↑' : '↓') : '↕';
+            }
+        });
+    };
+
     if (adminStatusFilter) adminStatusFilter.addEventListener('change', () => renderAdminTable());
+    if (adminSortSelect) {
+        adminSortSelect.addEventListener('change', () => {
+            syncSortHeaders();
+            renderAdminTable();
+        });
+    }
+    sortButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!adminSortSelect) return;
+            const col = btn.dataset.sortCol;
+            const current = adminSortSelect.value;
+            let next = `${col}-asc`;
+            if (current === `${col}-asc`) next = `${col}-desc`;
+            else if (current === `${col}-desc`) next = 'default';
+            adminSortSelect.value = next;
+            syncSortHeaders();
+            renderAdminTable();
+        });
+    });
     if (adminSearchInput) adminSearchInput.addEventListener('input', () => renderAdminTable());
 
     // Muestra un aviso flotante a un costado que desaparece solo sin requerir clic
@@ -294,11 +331,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const parsePriceValue = (id) => {
+        const raw = stateData[id] ? stateData[id].precio : null;
+        if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+        const num = Number(String(raw).replace(/[^0-9.-]/g, ''));
+        return Number.isFinite(num) && num >= 0 ? num : null;
+    };
+
+    const parseAmazonPriceValue = (id) => {
+        const raw = stateData[id] ? stateData[id].amazon_precio : null;
+        if (!raw || String(raw).trim() === '' || String(raw).trim() === '---') return null;
+        const num = Number(String(raw).replace(/[^0-9.]/g, ''));
+        return Number.isFinite(num) && num > 0 ? num : null;
+    };
+
+    const parseFolioValue = (id) => {
+        const raw = stateData[id] && stateData[id].folio !== undefined && stateData[id].folio !== null
+            ? String(stateData[id].folio).trim().replace(/^#+/, '').trim()
+            : '';
+        if (!raw) return null;
+        const num = Number(raw);
+        return Number.isFinite(num) ? { num, raw } : { num: null, raw };
+    };
+
     const renderAdminTable = () => {
         tableBody.innerHTML = '';
         updateSummary();
         
-        let filteredList = productsList;
+        let filteredList = [...productsList];
         
         // Filter by text
         const query = adminSearchInput ? adminSearchInput.value.toLowerCase().trim() : '';
@@ -323,6 +383,56 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (statusVal === 'sold') return isSold;
                 if (statusVal === 'no-price') return !isSold && !hasPrice;
                 return true;
+            });
+        }
+
+        // Sort (los productos sin folio/precio siempre quedan al final)
+        const sortVal = adminSortSelect ? adminSortSelect.value : 'default';
+        if (sortVal !== 'default') {
+            filteredList.sort((a, b) => {
+                if (sortVal === 'name-asc' || sortVal === 'name-desc') {
+                    const cmp = String(a.titulo || '').localeCompare(String(b.titulo || ''), 'es', { sensitivity: 'base' });
+                    return sortVal === 'name-asc' ? cmp : -cmp;
+                }
+
+                if (sortVal === 'price-asc' || sortVal === 'price-desc') {
+                    const pa = parsePriceValue(a.id);
+                    const pb = parsePriceValue(b.id);
+                    if (pa === null && pb === null) return 0;
+                    if (pa === null) return 1;
+                    if (pb === null) return -1;
+                    return sortVal === 'price-asc' ? pa - pb : pb - pa;
+                }
+
+                if (sortVal === 'amazon-asc' || sortVal === 'amazon-desc') {
+                    const aa = parseAmazonPriceValue(a.id);
+                    const ab = parseAmazonPriceValue(b.id);
+                    if (aa === null && ab === null) return 0;
+                    if (aa === null) return 1;
+                    if (ab === null) return -1;
+                    return sortVal === 'amazon-asc' ? aa - ab : ab - aa;
+                }
+
+                if (sortVal === 'folio-asc' || sortVal === 'folio-desc') {
+                    const fa = parseFolioValue(a.id);
+                    const fb = parseFolioValue(b.id);
+                    if (!fa && !fb) return 0;
+                    if (!fa) return 1;
+                    if (!fb) return -1;
+                    let cmp = 0;
+                    if (fa.num !== null && fb.num !== null) {
+                        cmp = fa.num - fb.num;
+                    } else if (fa.num !== null) {
+                        cmp = -1;
+                    } else if (fb.num !== null) {
+                        cmp = 1;
+                    } else {
+                        cmp = fa.raw.localeCompare(fb.raw, 'es', { numeric: true, sensitivity: 'base' });
+                    }
+                    return sortVal === 'folio-asc' ? cmp : -cmp;
+                }
+
+                return 0;
             });
         }
 
@@ -362,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tr.innerHTML = `
                 <td>
                     <a href="${amazonUrl}" target="_blank" rel="noopener noreferrer" class="admin-thumbnail-link" title="Ver foto y producto en Amazon">
-                        <img src="${imageUrl}" alt="" class="admin-thumbnail" width="60" height="60" loading="lazy" decoding="async" onerror="this.remove()">
+                        <img src="${imageUrl}" alt="" class="admin-thumbnail" width="69" height="69" loading="lazy" decoding="async" onerror="this.remove()">
                     </a>
                 </td>
                 <td class="product-cell" title="${titulo}">
@@ -431,6 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
             priceInput.value = newPrice;
             priceInput.classList.add('input-saved-flash');
             setTimeout(() => priceInput.classList.remove('input-saved-flash'), 1200);
+            updateSummary();
 
             showInlineRowStatus(id, '✓ Guardado', 'success', true);
             const priceLabel = newPrice !== '' ? `$${newPrice}` : 'Sin precio';

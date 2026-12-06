@@ -80,8 +80,9 @@
   },
   "B0H9S8VHJF": {
     "amazon_precio": "$129.00",
-    "vendido": true,
-    "precio": 103
+    "vendido": false,
+    "precio": 1500,
+    "folio": ""
   },
   "B0H3KZ6KL7": {
     "amazon_precio": "$149.00",
@@ -110,7 +111,7 @@
   },
   "B0GZ23Y42R": {
     "amazon_precio": "$759.05",
-    "vendido": false,
+    "vendido": true,
     "precio": 607,
     "folio": "60",
     "qr_generado": true
@@ -164,7 +165,8 @@
     "amazon_precio": "$379.00",
     "precio": 303,
     "folio": "63",
-    "qr_generado": true
+    "qr_generado": true,
+    "vendido": true
   },
   "B0H2VNB7QM": {
     "amazon_precio": "$1,434.71",
@@ -219,14 +221,14 @@
   },
   "B0GWMF7RMP": {
     "amazon_precio": "$999.00",
-    "precio": 799,
+    "precio": 800,
     "folio": "5",
     "qr_generado": true
   },
   "B0H339CVF8": {
     "amazon_precio": "$589.00",
     "vendido": false,
-    "precio": 471,
+    "precio": 470,
     "folio": "54",
     "qr_generado": true
   },
@@ -321,7 +323,7 @@
   },
   "B0DP477123": {
     "amazon_precio": "$1,700.00",
-    "precio": 1360,
+    "precio": 1200,
     "folio": "69",
     "qr_generado": true
   },
@@ -977,7 +979,7 @@
     "vendido": true
   },
   "B0FQBH59TV": {
-    "vendido": false,
+    "vendido": true,
     "precio": 250,
     "folio": "42",
     "qr_generado": true
@@ -1436,7 +1438,8 @@
   "B0GH2SZG3V": {
     "precio": 200,
     "folio": "74",
-    "qr_generado": true
+    "qr_generado": true,
+    "vendido": true
   },
   "B0BNBKD5GL": {
     "precio": 350,
@@ -1451,7 +1454,8 @@
   "B0H2NMDGTC": {
     "precio": 250,
     "folio": "75",
-    "qr_generado": true
+    "qr_generado": true,
+    "vendido": true
   },
   "B0GY4H6LCT": {
     "precio": 400,
@@ -1634,7 +1638,8 @@
   "B0FXFKLTFZ": {
     "precio": 200,
     "folio": "90",
-    "qr_generado": true
+    "qr_generado": true,
+    "vendido": true
   },
   "B0FRSJ1P61": {
     "precio": 750,
@@ -1813,7 +1818,7 @@
     "precio": 200,
     "amazon_precio": "$179.00",
     "folio": "109",
-    "vendido": true,
+    "vendido": false,
     "qr_generado": true
   },
   "B0H4QF2V1R": {
@@ -2410,14 +2415,14 @@
     "precio": 500,
     "amazon_precio": "$639.20",
     "folio": "154",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0H8SCJ9CW": {
-    "precio": 644,
+    "precio": 600,
     "amazon_precio": "$804.99",
     "folio": "",
-    "vendido": true
+    "vendido": false
   },
   "B0H8N7CDRY": {
     "precio": 248,
@@ -2575,10 +2580,10 @@
     "vendido": true
   },
   "B0HB8S8L1S": {
-    "precio": 311,
+    "precio": 250,
     "amazon_precio": "$389.00",
     "folio": "",
-    "vendido": true
+    "vendido": false
   },
   "B0GDFM454G": {
     "precio": 650,
@@ -2741,7 +2746,7 @@
     "precio": 447,
     "amazon_precio": "$559.00",
     "folio": "179",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0H5K2PH69": {
@@ -2754,7 +2759,7 @@
     "precio": 450,
     "amazon_precio": "$549.00",
     "folio": "122",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0HFZ35LXX": {
@@ -2770,7 +2775,7 @@
     "vendido": true
   },
   "B0FV2R9YHN": {
-    "precio": 800,
+    "precio": 850,
     "amazon_precio": "$799.99",
     "folio": "57",
     "vendido": false,
@@ -2934,7 +2939,7 @@
     "qr_generado": true
   },
   "B0H75KWVMK": {
-    "precio": 639,
+    "precio": 650,
     "amazon_precio": "$799.00",
     "folio": "201",
     "vendido": false,
@@ -2951,7 +2956,7 @@
     "precio": 448,
     "amazon_precio": "$559.99",
     "folio": "203",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0HFVCBZLP": {
@@ -2972,7 +2977,7 @@
     "precio": 320,
     "amazon_precio": "$399.99",
     "folio": "129",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0HDG6TVVJ": {
@@ -3105,7 +3110,7 @@
     "precio": 474,
     "amazon_precio": "$592.06",
     "folio": "105",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0GYD5114B": {
@@ -3371,7 +3376,7 @@
     "precio": 287,
     "amazon_precio": "$359.00",
     "folio": "263",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0HKSG3WX7": {
@@ -3385,7 +3390,7 @@
     "precio": 215,
     "amazon_precio": "$269.00",
     "folio": "265",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0HLL4LCDT": {
@@ -3459,10 +3464,10 @@
     "qr_generado": true
   },
   "B0HLZ6WLW9": {
-    "precio": 148,
+    "precio": 100,
     "amazon_precio": "$185.30",
     "folio": "276",
-    "vendido": true,
+    "vendido": false,
     "qr_generado": true
   },
   "B0H1RRHC86": {
@@ -3560,7 +3565,7 @@
     "precio": 594,
     "amazon_precio": "$742.99",
     "folio": "290",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0H36YFDH8": {
@@ -3571,14 +3576,14 @@
     "qr_generado": true
   },
   "B0FNWTJX78": {
-    "precio": 207,
+    "precio": 210,
     "amazon_precio": "$259.00",
     "folio": "292",
     "vendido": false,
     "qr_generado": true
   },
   "B0GM1KLTD4": {
-    "precio": 554,
+    "precio": 550,
     "amazon_precio": "$692.30",
     "folio": "293",
     "vendido": false,
@@ -3592,7 +3597,7 @@
     "qr_generado": true
   },
   "B0H4V2LHJH": {
-    "precio": 279,
+    "precio": 280,
     "amazon_precio": "$349.00",
     "folio": "295",
     "vendido": false,
@@ -3606,7 +3611,7 @@
     "qr_generado": true
   },
   "B0H458YFN4": {
-    "precio": 223,
+    "precio": 220,
     "amazon_precio": "$279.00",
     "folio": "297",
     "vendido": false,
@@ -3627,7 +3632,7 @@
     "qr_generado": true
   },
   "B0HJNJ624Y": {
-    "precio": 326,
+    "precio": 320,
     "amazon_precio": "$407.44",
     "folio": "300",
     "vendido": false,
@@ -3637,7 +3642,7 @@
     "precio": 973,
     "amazon_precio": "$1,216.79",
     "folio": "301",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0H8Y3KZSR": {
@@ -3781,10 +3786,10 @@
     "qr_generado": true
   },
   "B0HFJRLR1H": {
-    "precio": "",
+    "precio": 1900,
     "amazon_precio": "",
     "folio": "322",
-    "vendido": true,
+    "vendido": false,
     "qr_generado": true
   },
   "B0FHQ23JWH": {
@@ -4015,7 +4020,7 @@
     "precio": 650,
     "amazon_precio": "",
     "folio": "355",
-    "vendido": false,
+    "vendido": true,
     "qr_generado": true
   },
   "B0GL97BNW8": {
@@ -4026,10 +4031,10 @@
     "qr_generado": true
   },
   "B0HH8PTN3T": {
-    "precio": 179,
+    "precio": 150,
     "amazon_precio": "$229.00",
     "folio": "",
-    "vendido": true
+    "vendido": false
   },
   "B0H89SY75R": {
     "precio": 229,
@@ -4143,7 +4148,7 @@
     "precio": 339,
     "amazon_precio": "$459.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B09WV1VP2F": {
     "precio": 2800,
@@ -4161,7 +4166,7 @@
     "precio": 339,
     "amazon_precio": "$448.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0H3BBD4BM": {
     "precio": 1999,
@@ -4200,10 +4205,10 @@
     "vendido": false
   },
   "B0HFR9L3TZ": {
-    "precio": 2759,
+    "precio": 1900,
     "amazon_precio": "$3,938.96",
     "folio": "",
-    "vendido": true
+    "vendido": false
   },
   "B0H9CG2863": {
     "precio": 299,
@@ -4266,13 +4271,13 @@
     "vendido": true
   },
   "B0HFFYRPNY": {
-    "precio": 3929,
+    "precio": 990,
     "amazon_precio": "$5,599.00",
     "folio": "",
     "vendido": false
   },
   "B0HFFT8KDC": {
-    "precio": 3139,
+    "precio": 990,
     "amazon_precio": "$4,476.00",
     "folio": "",
     "vendido": false
@@ -4356,7 +4361,7 @@
     "vendido": false
   },
   "B0H7JJ96XD": {
-    "precio": 269,
+    "precio": 230,
     "amazon_precio": "$359.99",
     "folio": "",
     "vendido": false
@@ -4431,7 +4436,7 @@
     "precio": 299,
     "amazon_precio": "$398.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0H6VWJVYB": {
     "precio": 689,
@@ -4479,7 +4484,7 @@
     "precio": 599,
     "amazon_precio": "$799.99",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HL4YSNK9": {
     "precio": 509,
@@ -4491,10 +4496,10 @@
     "precio": 119,
     "amazon_precio": "$151.04",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0H1BZRFG5": {
-    "precio": 399,
+    "precio": 400,
     "amazon_precio": "$538.00",
     "folio": "",
     "vendido": false
@@ -4527,7 +4532,7 @@
     "precio": 359,
     "amazon_precio": "$479.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0H71Q9CDH": {
     "precio": 279,
@@ -4575,7 +4580,7 @@
     "precio": 369,
     "amazon_precio": "$490.99",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HLFPR9LV": {
     "precio": 149,
@@ -4647,13 +4652,13 @@
     "precio": 979,
     "amazon_precio": "$1,398.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HFJ8CKJB": {
     "precio": 199,
     "amazon_precio": "$249.88",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0GY98F1P4": {
     "precio": 299,
@@ -4662,7 +4667,7 @@
     "vendido": false
   },
   "B0HH92Y92Y": {
-    "precio": 369,
+    "precio": 350,
     "amazon_precio": "$498.00",
     "folio": "",
     "vendido": false
@@ -4671,7 +4676,7 @@
     "precio": 1789,
     "amazon_precio": "$2,550.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0GVGNG4NT": {
     "precio": 639,
@@ -4683,25 +4688,25 @@
     "precio": 209,
     "amazon_precio": "$269.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HHRPGJWP": {
     "precio": 229,
     "amazon_precio": "$298.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HF34L8NY": {
     "precio": 279,
     "amazon_precio": "$369.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HFS776VS": {
     "precio": 249,
     "amazon_precio": "$339.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HBPRGXTQ": {
     "precio": 159,
@@ -4713,10 +4718,10 @@
     "precio": 1409,
     "amazon_precio": "$1,999.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0BYW8YX6P": {
-    "precio": 189,
+    "precio": 160,
     "amazon_precio": "$243.00",
     "folio": "",
     "vendido": false
@@ -4728,19 +4733,19 @@
     "vendido": false
   },
   "B0HB4SV1ZY": {
-    "precio": 499,
+    "precio": 490,
     "amazon_precio": "$669.90",
     "folio": "",
     "vendido": false
   },
   "B0HFZHBLWG": {
-    "precio": 1409,
+    "precio": 1500,
     "amazon_precio": "$1,999.98",
     "folio": "",
     "vendido": false
   },
   "B0GGTQCNX6": {
-    "precio": 779,
+    "precio": 770,
     "amazon_precio": "$1,099.00",
     "folio": "",
     "vendido": false
@@ -4749,7 +4754,7 @@
     "precio": 449,
     "amazon_precio": "$599.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HG9MFT5V": {
     "precio": 209,
@@ -4788,7 +4793,7 @@
     "vendido": false
   },
   "B0HLZKT3DP": {
-    "precio": 1759,
+    "precio": 1750,
     "amazon_precio": "$2,499.99",
     "folio": "",
     "vendido": false
@@ -4797,10 +4802,10 @@
     "precio": 3129,
     "amazon_precio": "$4,468.48",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0D6DWNLG1": {
-    "precio": 169,
+    "precio": 160,
     "amazon_precio": "$219.99",
     "folio": "",
     "vendido": false
@@ -4809,28 +4814,28 @@
     "precio": 189,
     "amazon_precio": "$248.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0GHDKCR7W": {
     "precio": 229,
     "amazon_precio": "$298.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0FCMRLTPZ": {
     "precio": 1629,
     "amazon_precio": "$2,319.99",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0GXCF484V": {
     "precio": 119,
     "amazon_precio": "$149.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HR96NKM7": {
-    "precio": 299,
+    "precio": 290,
     "amazon_precio": "$399.00",
     "folio": "",
     "vendido": false
@@ -4857,7 +4862,7 @@
     "precio": 419,
     "amazon_precio": "$557.06",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HKC9SRQQ": {
     "precio": 369,
@@ -4866,7 +4871,7 @@
     "vendido": false
   },
   "B0HJNWYL8F": {
-    "precio": 119,
+    "precio": 120,
     "amazon_precio": "$158.49",
     "folio": "",
     "vendido": false
@@ -4875,13 +4880,13 @@
     "precio": 369,
     "amazon_precio": "$498.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0H83ZTP7J": {
     "precio": 349,
     "amazon_precio": "$466.81",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HGY4GD6J": {
     "precio": 299,
@@ -4899,30 +4904,30 @@
     "precio": 2499,
     "amazon_precio": "$3,568.81",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0H9V6G7ND": {
     "precio": 199,
     "amazon_precio": "$249.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0G5YCD42B": {
     "precio": 1269,
     "amazon_precio": "$1,799.00",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0HMTVNFPK": {
     "precio": 129,
     "amazon_precio": "$170.10",
     "folio": "",
-    "vendido": false
+    "vendido": true
   },
   "B0GH2VXR15": {
     "precio": 169,
     "amazon_precio": "$218.90",
     "folio": "",
-    "vendido": false
+    "vendido": true
   }
 }

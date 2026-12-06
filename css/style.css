@@ -546,7 +546,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border); }
 th { background-color: #F8F9FC; font-weight: 600; font-size: 0.9rem; color: var(--muted); }
 td { font-size: 0.95rem; }
-.admin-thumbnail { width: 50px; height: 50px; object-fit: contain; border: 1px solid var(--border); border-radius: 4px; }
+.admin-thumbnail { width: 69px; height: 69px; object-fit: contain; border: 1px solid var(--border); border-radius: 4px; }
 .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
 .status-available { background: #E3F2FD; color: #1565C0; }
 .status-sold { background: #FFEBEE; color: #C62828; }

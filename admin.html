@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/style.css?v=31">
+    <link rel="stylesheet" href="css/style.css?v=32">
     <style>
         .admin-table-container {
             background: white;
@@ -46,7 +46,7 @@
             tbody { padding: 12px; }
             tr {
                 display: grid;
-                grid-template-columns: 64px 1fr;
+                grid-template-columns: 74px 1fr;
                 gap: 6px 12px;
                 margin-block-end: 14px;
                 padding: 12px;
@@ -78,8 +78,8 @@
             color: var(--text-secondary);
         }
         .admin-thumbnail {
-            width: 60px;
-            height: 60px;
+            width: 69px;
+            height: 69px;
             object-fit: cover;
             border-radius: 8px;
             display: block;
@@ -268,7 +268,30 @@
         }
 
         .product-cell { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .admin-filter-select { flex: 0 1 260px; min-width: min(250px, 100%); }
+        .admin-filter-select { flex: 0 1 240px; min-width: min(220px, 100%); }
+        .admin-sort-select { flex: 0 1 240px; min-width: min(220px, 100%); }
+        .th-sort-btn {
+            appearance: none;
+            background: transparent;
+            border: none;
+            padding: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            border-radius: 4px;
+            transition: color 0.15s ease;
+        }
+        .th-sort-btn:hover { color: var(--ink, #0f172a); }
+        .th-sort-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
+        .th-sort-icon { font-size: 0.8rem; opacity: 0.45; font-variant-numeric: tabular-nums; }
+        th[aria-sort="ascending"] .th-sort-btn,
+        th[aria-sort="descending"] .th-sort-btn { color: #2563eb; font-weight: 700; }
+        th[aria-sort="ascending"] .th-sort-icon,
+        th[aria-sort="descending"] .th-sort-icon { opacity: 1; }
         .admin-header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .action-btn:focus-visible, .btn-sync-git:focus-visible, .admin-product-link:focus-visible,
         .admin-thumbnail-link:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
@@ -396,13 +419,24 @@
             <button type="button" class="summary-btn" data-filter="all" aria-pressed="false"><span class="summary-num" id="count-all">–</span><span class="summary-label">Todos</span></button>
         </div>
 
-        <!-- Barra de filtros -->
+        <!-- Barra de filtros y ordenamiento -->
         <div class="filters-bar" style="margin-top: 12px;">
             <select id="admin-status-filter" class="sort-select admin-filter-select" aria-label="Filtrar por estado">
                 <option value="no-price" selected>Sin precio (disponibles)</option>
                 <option value="all">Todos los productos</option>
                 <option value="available">Disponibles (con o sin precio)</option>
                 <option value="sold">Vendidos</option>
+            </select>
+            <select id="admin-sort-select" class="sort-select admin-sort-select" aria-label="Ordenar productos">
+                <option value="default" selected>Orden original</option>
+                <option value="folio-asc">Folio: menor a mayor</option>
+                <option value="folio-desc">Folio: mayor a menor</option>
+                <option value="price-asc">Tu precio: menor a mayor</option>
+                <option value="price-desc">Tu precio: mayor a menor</option>
+                <option value="amazon-asc">Precio Amazon: menor a mayor</option>
+                <option value="amazon-desc">Precio Amazon: mayor a menor</option>
+                <option value="name-asc">Producto: A–Z</option>
+                <option value="name-desc">Producto: Z–A</option>
             </select>
             <input type="search" id="admin-search-input" class="search-input" placeholder="Buscar por ID, nombre o folio..." aria-label="Buscar productos" autocomplete="off">
         </div>
@@ -413,11 +447,27 @@
                 <thead>
                     <tr>
                         <th scope="col">Imagen</th>
-                        <th scope="col">Producto</th>
+                        <th scope="col" aria-sort="none">
+                            <button type="button" class="th-sort-btn" data-sort-col="name" title="Ordenar por nombre">
+                                <span>Producto</span><span class="th-sort-icon" aria-hidden="true">↕</span>
+                            </button>
+                        </th>
                         <th scope="col">Estado</th>
-                        <th scope="col">Precio Amazon</th>
-                        <th scope="col">Folio</th>
-                        <th scope="col">Tu precio ($)</th>
+                        <th scope="col" aria-sort="none">
+                            <button type="button" class="th-sort-btn" data-sort-col="amazon" title="Ordenar por precio Amazon">
+                                <span>Precio Amazon</span><span class="th-sort-icon" aria-hidden="true">↕</span>
+                            </button>
+                        </th>
+                        <th scope="col" aria-sort="none">
+                            <button type="button" class="th-sort-btn" data-sort-col="folio" title="Ordenar por folio">
+                                <span>Folio</span><span class="th-sort-icon" aria-hidden="true">↕</span>
+                            </button>
+                        </th>
+                        <th scope="col" aria-sort="none">
+                            <button type="button" class="th-sort-btn" data-sort-col="price" title="Ordenar por tu precio">
+                                <span>Tu precio ($)</span><span class="th-sort-icon" aria-hidden="true">↕</span>
+                            </button>
+                        </th>
                         <th scope="col">Acción</th>
                     </tr>
                 </thead>
@@ -432,6 +482,6 @@
     <div id="admin-toast-container" class="admin-side-toast-container" role="region" aria-label="Avisos" aria-live="polite"></div>
 
     <script src="js/theme.js?v=2"></script>
-    <script src="js/admin.js?v=32"></script>
+    <script src="js/admin.js?v=34"></script>
 </body>
 </html>
