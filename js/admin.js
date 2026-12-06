@@ -98,6 +98,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const consultarPipeline = async () => {
         try {
             const res = await fetch('/api/pipeline/status', { cache: 'no-store' });
+            if (res.status === 403) {
+                pipe.start.disabled = true;
+                pipe.publicar.disabled = true;
+                pipe.fase.textContent = 'Solo disponible en localhost';
+                pipe.mensaje.innerHTML = 'Abre <a href="http://localhost:8000/admin.html">http://localhost:8000/admin.html</a> en la Mac que ejecuta el servidor para buscar productos nuevos.';
+                return null;
+            }
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             pintarPipeline(data);

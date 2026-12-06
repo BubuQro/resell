@@ -90,11 +90,11 @@ if [ "$MODE" = "--bg" ] || [ "$MODE" = "bg" ]; then
     echo "✅ Servidor corriendo en segundo plano (PID: $SERVER_PID)"
     echo "📄 Logs disponibles en: $LOG_FILE"
     echo "💡 Para detenerlo ejecuta: ./iniciar_servidor.sh --stop"
-    open "${LAN_URL}/admin.html" 2>/dev/null || true
+    open "${LOCAL_URL}/admin.html" 2>/dev/null || true
 else
     echo "💡 Presiona Ctrl+C en cualquier momento para detener el servidor."
     echo "------------------------------------------------------------------"
-    (sleep 1 && open "${LAN_URL}/admin.html" 2>/dev/null || true) &
+    (sleep 1 && open "${LOCAL_URL}/admin.html" 2>/dev/null || true) &
     exec python3 -u "$PROJECT_DIR/server.py"
 fi
 

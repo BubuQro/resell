@@ -197,7 +197,7 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         parsed_path = urllib.parse.urlparse(self.path)
         if parsed_path.path == '/api/pipeline/status':
             if not self._client_is_local():
-                self._send_json(403, {"status": "error", "message": "Solo disponible desde la Mac que ejecuta el servidor."})
+                self._send_json(403, {"status": "error", "message": "Solo disponible desde esta Mac entrando por http://localhost:8000/admin.html"})
                 return
             self._send_json(200, {"status": "success", **pipeline_estado()})
             return
@@ -232,7 +232,11 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if parsed_path.path in LOCAL_ONLY_PATHS and not self._client_is_local():
-            self._send_json(403, {"status": "error", "message": "Las funciones de Facebook solo se pueden usar desde la Mac que ejecuta el servidor."})
+            if parsed_path.path.startswith('/api/pipeline/'):
+                msg = "La búsqueda de productos solo se puede iniciar desde esta Mac entrando por http://localhost:8000/admin.html"
+            else:
+                msg = "Las funciones de Facebook solo se pueden usar desde esta Mac entrando por http://localhost:8000"
+            self._send_json(403, {"status": "error", "message": msg})
             return
 
         try:
